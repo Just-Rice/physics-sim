@@ -33,7 +33,7 @@ export class LibraryPanel {
       builtin: h('button', { class: 'active', onclick: () => this.setTab('builtin') }, 'Built-in'),
       mine: h('button', { onclick: () => this.setTab('mine') }, 'My models'),
     };
-    this.search = h('input', { class: 'lib-search', type: 'search', placeholder: 'Search models…', 'aria-label': 'Search models', oninput: () => this.render() });
+    this.search = h('input', { class: 'lib-search', type: 'search', placeholder: 'Find something', 'aria-label': 'Search models', oninput: () => this.render() });
     this.search.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Escape') {
@@ -46,16 +46,16 @@ export class LibraryPanel {
     this.el = h('div', { class: 'library panel', 'aria-label': 'Model library' },
       h('div', { class: 'lib-head' },
         h('div', { class: 'lib-title' },
-          h('span', {}, 'Library'),
+          h('span', {}, 'Add something'),
           h('button', { class: 'icon-btn sheet-close', title: 'Close (L)', 'aria-label': 'Close library', onclick: () => cb.onClose() }, svgIcon(icons.close))),
         h('div', { class: 'lib-help' }, isTouch()
-          ? 'Tap a model, then tap where it should go. Hold a model for more options.'
-          : 'Drag a model into the scene — or click it, then click where it should go.'),
+          ? 'Tap one, then tap where it goes. Hold one for more.'
+          : 'Drag one into the scene, or click it and then click where it goes.'),
         h('div', { class: 'lib-tabs', role: 'tablist' }, this.tabs.builtin, this.tabs.mine),
         this.search),
       this.body,
       h('div', { class: 'lib-actions' },
-        h('button', { class: 'btn grow', onclick: () => cb.onImport(), title: 'Import .glb / .gltf / .obj / .stl or a .physmodel.json' }, svgIcon(icons.upload), 'Import a model…')),
+        h('button', { class: 'btn grow', onclick: () => cb.onImport(), title: 'Import .glb / .gltf / .obj / .stl or a .physmodel.json' }, svgIcon(icons.upload), 'Open a model file')),
     );
     this.observer = new IntersectionObserver((entries) => {
       for (const e of entries) {

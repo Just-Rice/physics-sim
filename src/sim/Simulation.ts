@@ -187,6 +187,14 @@ export class Simulation {
     return this.accumulator / dt;
   }
 
+  /** Run ahead by about `seconds`, whether or not time is held. Returns how much time actually passed. */
+  runFor(seconds: number): number {
+    const steps = Math.max(1, Math.min(24, Math.round(seconds / this.rigid.dt)));
+    for (let i = 0; i < steps; i++) this.stepOnce();
+    this.accumulator = 0;
+    return steps * this.rigid.dt;
+  }
+
   /** Single step while paused. */
   stepManual(): void {
     this.stepOnce();

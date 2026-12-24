@@ -1,3 +1,4 @@
+import '@fontsource-variable/jost';
 import './ui/styles.css';
 import { App } from './app/App';
 import { ParticlePlugin } from './physics/particles/ParticlePlugin';
@@ -27,7 +28,7 @@ async function main() {
       const p = new ParticlePlugin(app.sim, app.settings, () => app.settings.data.raytracing.enabled && !!app.pt);
       app.sim.addPlugin(p);
       app.view.scene.add(p.group);
-      p.onBudget = () => app.toast('Particle budget reached — raise “Max particles” in Settings or clear some soft objects', 'error');
+      p.onBudget = () => app.toast('There is no room for more cloth, jelly or water.', 'error', { label: 'Allow more', run: () => app.allowMoreParticles() });
       return p;
     },
     createBuilder: (app) => new Builder(app),

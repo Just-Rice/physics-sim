@@ -74,7 +74,7 @@ export class ThumbnailRenderer {
     const key = new THREE.DirectionalLight(0xffffff, 2.2);
     key.position.set(3, 5, 4);
     this.scene.add(key);
-    this.scene.background = new THREE.Color('#1a2030');
+    this.scene.background = new THREE.Color('#12262a');
   }
 
   get(model: ModelDef): Promise<string> {

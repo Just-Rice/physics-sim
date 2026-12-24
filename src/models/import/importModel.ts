@@ -114,18 +114,19 @@ export async function importFiles(app: App, files: PickedFile[], opts: { silent?
     try {
       raw = JSON.parse(new TextDecoder().decode(json.bytes));
     } catch {
-      app.toast(`${json.name} is not valid JSON`, 'error');
+      app.toast(`${json.name} is damaged or cut short, so it could not be opened`, 'error');
       return;
     }
     const r = safeParseModel(raw);
     if (!r.ok) {
-      app.toast(`Not a Physics Sim model: ${r.error.split('\n')[0]}`, 'error');
+      console.warn(r.error);
+      app.toast(`${json.name} is not a scene or a model from this app`, 'error');
       return;
     }
     const model = { ...r.model, id: app.library.uniqueId(r.model.name), category: 'My Models' as const };
     await app.library.saveUserModel(model);
     app.libraryPanel.setTab('mine');
-    app.toast(`Added “${model.name}” to My Models`);
+    app.toast(`${model.name} is in the library, under My models`);
     return;
   }
 
@@ -134,7 +135,7 @@ export async function importFiles(app: App, files: PickedFile[], opts: { silent?
     loaded = await loadMeshFiles(files);
   } catch (err) {
     const msg = String((err as Error)?.message ?? err);
-    app.toast(/draco|meshopt/i.test(msg) ? 'This file uses mesh compression — export from Blender with compression turned off.' : `Import failed: ${msg}`, 'error');
+    app.toast(/draco|meshopt/i.test(msg) ? `${files[0].name} is compressed. Export it from Blender again with compression turned off.` : `${files[0].name} could not be opened: ${msg}`, 'error');
     return;
   }
   const assetId = `asset-${await hashBytes(loaded.glb)}`;
@@ -148,7 +149,7 @@ export async function importFiles(app: App, files: PickedFile[], opts: { silent?
     const prev = (existing?.importOptions as Partial<ImportOptions> | undefined) ?? {};
     const io: ImportOptions = { ...defaultImportOptions(assetId, existing?.name ?? baseName), mode: guessMode(root), zUp: guessZUp(loaded.main.name), ...prev, assetId };
     await commit(app, loaded, io, existing?.id, false);
-    app.toast(existing ? `Reloaded “${existing.name}” from ${loaded.main.name}` : `Imported “${baseName}”`);
+    app.toast(existing ? `${existing.name} is up to date with ${loaded.main.name}` : `${baseName} is in the library, under My models`);
     return;
   }
 
@@ -166,19 +167,19 @@ async function commit(app: App, loaded: { glb: ArrayBuffer; main: PickedFile }, 
     result = objectToModel(assetRoot.clone(true), io);
   } catch (err) {
     console.error(err);
-    app.toast(`Could not read ${loaded.main.name}: ${(err as Error).message.split('\n')[0]}`, 'error');
+    app.toast(`${loaded.main.name} could not be read: ${(err as Error).message.split('\n')[0]}`, 'error');
     return null;
   }
   const { model, warnings } = result;
   if (!model.parts.length && !model.softParts.length) {
-    app.toast('Nothing to import: no meshes found', 'error');
+    app.toast(`${loaded.main.name} has no shapes in it`, 'error');
     return null;
   }
   const final: ModelDef = { ...model, id: keepId ?? app.library.uniqueId(io.name), name: io.name, category: 'My Models', source: loaded.main.name, importOptions: { ...io } };
   await app.library.saveUserModel(final, [stored]);
   app.libraryPanel.refreshThumb(final.id);
   app.replaceModelInstances(final);
-  for (const w of warnings.slice(0, 3)) app.toast(w, 'error');
+  if (warnings.length) app.toast(warnings.slice(0, 2).join(' '), 'error');
   if (place) {
     const t = app.view.controls.target.clone();
     app.spawnModel(final, new THREE.Vector3(t.x, 0.6, t.z));
@@ -310,7 +311,7 @@ function showImportDialog(app: App, root: THREE.Group, loaded: { glb: ArrayBuffe
     const model = await commit(app, loaded, io, undefined, place);
     if (model) {
       app.libraryPanel.setTab('mine');
-      app.toast(`Imported “${model.name}”${place ? ' and placed it' : ''}`);
+      app.toast(place ? `${model.name} is in the scene, and in the library under My models` : `${model.name} is in the library, under My models`);
     }
   };
   frame();

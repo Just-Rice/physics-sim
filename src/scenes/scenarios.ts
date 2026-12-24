@@ -1,7 +1,7 @@
 import { parseModel, type ModelDef, type ModelInput } from '../models/schema';
 import type { EnvironmentPreset, GravityMode } from '../app/settings';
 import { wreckingBall } from '../models/builtin/machines';
-import { dominoLine, galtonBalls } from '../models/builtin/structures';
+import { dominoCurve, galtonBalls } from '../models/builtin/structures';
 import { orbitalSpeed } from '../physics/gravity';
 import { part, sphere } from '../models/builtin/helpers';
 
@@ -25,6 +25,8 @@ export interface Scenario {
   render?: Partial<{ environment: EnvironmentPreset; sunElevation: number; sunAzimuth: number; trails: boolean; exposure: number }>;
   ground?: boolean;
   camera?: { position: V3; target: V3 };
+  /** For phones held upright, where the usual view would cut off what matters. */
+  upright?: { position: V3; target: V3 };
   placements: () => ScenarioPlacement[];
 }
 
@@ -38,9 +40,9 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'sandbox',
     name: 'Sandbox',
-    description: 'A few toys to start with. Grab, throw and spawn from the library.',
+    description: 'A few toys to start with. Grab one and throw it.',
     tags: ['Start here', 'Rigid bodies'],
-    camera: { position: [7, 4.5, 8], target: [0, 0.8, 0] },
+    camera: { position: [5.4, 3.2, 6.6], target: [0.2, 0.7, 0] },
     placements: () => [
       { model: 'ramp', position: [2.5, 0, -1.5] },
       { model: 'crate', position: [-1.2, 0.25, 0.4] },
@@ -55,7 +57,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'empty',
     name: 'Empty World',
-    description: 'Just the floor. Fill it from the library.',
+    description: 'Just the floor, at dusk. Fill it yourself.',
     tags: ['Blank canvas'],
     camera: { position: [6, 4, 8], target: [0, 0.5, 0] },
     placements: () => [],
@@ -63,48 +65,49 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'cradle',
     name: "Newton's Cradle",
-    description: 'Momentum and energy pass through the row of steel balls.',
+    description: 'One ball lands, one ball leaves.',
     tags: ['Momentum', 'Joints'],
-    camera: { position: [1.8, 1.4, 2.6], target: [0, 0.7, 0] },
+    camera: { position: [1.8, 1.4, 2.6], target: [0, 0.58, 0] },
     physics: { airDrag: false },
     placements: () => [{ model: 'newtons-cradle', position: [0, 0, 0] }],
   },
   {
     id: 'dominoes',
     name: 'Domino Run',
-    description: 'A spiral and a long line of dominoes that topple on their own.',
+    description: 'One marble, twenty dominoes and a gentle curve.',
     tags: ['Chain reaction'],
-    camera: { position: [5, 4, 6], target: [0, 0, 0] },
+    camera: { position: [-1.7, 1.3, 4.4], target: [-1.2, 0.35, 0.2] },
+    upright: { position: [-4.35, 1.5, 2.75], target: [-1.7, 0.3, 0.75] },
     placements: () => [
-      { model: 'domino-spiral', position: [-1.5, 0, 0] },
-      { model: inline(dominoLine(26)), position: [1.2, 0, 3.2], rotation: [0, 0, 0] },
+      { model: inline(dominoCurve()), position: [-1.9, 0, 1.15], rotation: [0, 14.3, 0] },
+      { model: 'marble', position: [-3.01, 0.33, 1.43], velocity: [2.03, 0, -0.52] },
     ],
   },
   {
     id: 'jenga',
     name: 'Jenga',
-    description: 'Pull blocks out with the hand tool — carefully.',
+    description: 'Pull blocks out by hand. Slowly.',
     tags: ['Stacking', 'Hand tool'],
-    camera: { position: [2.5, 2.2, 3], target: [0, 1.2, 0] },
+    camera: { position: [2.9, 2.3, 3.5], target: [0, 1.05, 0] },
     placements: () => [{ model: 'jenga', position: [0, 0, 0] }],
   },
   {
     id: 'bowling',
     name: 'Bowling',
-    description: 'A bowling ball heading for ten pins.',
+    description: 'A ball already on its way to ten pins.',
     tags: ['Collisions'],
-    camera: { position: [-6, 1.6, 3], target: [3, 0.2, 0] },
+    camera: { position: [2.3, 1.15, 3.1], target: [4.9, 0.2, 0] },
     placements: () => [
       { model: 'bowling-pins', position: [6, 0, 0] },
-      { model: 'bowling-ball', position: [-5, 0.11, 0.05], velocity: [8.5, 0, 0] },
+      { model: 'bowling-ball', position: [2.4, 0.11, 0.05], velocity: [8.5, 0, 0] },
     ],
   },
   {
     id: 'wrecking',
     name: 'Wrecking Ball',
-    description: 'A 3-tonne steel ball swings into a brick wall.',
+    description: 'Three tonnes of steel meet a brick wall.',
     tags: ['Destruction', 'Joints'],
-    camera: { position: [7, 3.5, 6], target: [2, 1.5, 0] },
+    camera: { position: [7.6, 3.7, 7], target: [2, 1.4, 0] },
     placements: () => [
       { model: inline(wreckingBall(6.5)), position: [0, 0, 0] },
       { model: 'brick-wall', position: [2.35, 0, 0], rotation: [0, 90, 0] },
@@ -114,9 +117,9 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'galton',
     name: 'Galton Board',
-    description: 'Balls bounce through pegs and pile up in a bell curve.',
+    description: '150 balls fall through pegs into a bell curve.',
     tags: ['Probability', 'Many bodies'],
-    camera: { position: [0, 1.4, 3.6], target: [0, 1.3, 0] },
+    camera: { position: [0, 1.5, 4.3], target: [0, 1.05, 0] },
     placements: () => [
       { model: 'galton-board', position: [0, 0, 0] },
       { model: inline(galtonBalls(150)), position: [0, 0, 0] },
@@ -125,7 +128,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'orbits',
     name: 'Orbits',
-    description: 'A star, planets and a moon under n-body gravity. Throw in more planets.',
+    description: 'A star, planets and a moon, all pulling on each other.',
     tags: ['Space', 'N-body gravity'],
     physics: { gravityMode: 'nbody', G: 0.3, airDrag: false },
     render: { environment: 'night', trails: true },
@@ -161,7 +164,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'figure8',
     name: 'Three-Body Figure-8',
-    description: 'Three equal masses chase each other along a figure-eight (Chenciner–Montgomery orbit).',
+    description: 'Three equal stars chasing one another forever.',
     tags: ['Space', 'Chaos'],
     physics: { gravityMode: 'nbody', G: 1, airDrag: false },
     render: { environment: 'night', trails: true },
@@ -172,9 +175,10 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'dam',
     name: 'Dam Break',
-    description: 'A column of water collapses in a glass tank and floats wooden crates.',
+    description: 'A wall of water lets go inside a glass tank.',
     tags: ['Fluids', 'Buoyancy'],
     camera: { position: [0.5, 2.6, 3.6], target: [0, 0.4, 0] },
+    render: { environment: 'studio', exposure: 0.6 },
     placements: () => [
       { model: 'glass-tank', position: [0, 0, 0] },
       { model: inline({ id: 'dam-water', name: 'Water column', softParts: [{ type: 'fluid', id: 'w', size: [0.7, 0.85, 1.1], material: 'water' }] }), position: [-0.8, 0.5, 0] },
@@ -185,7 +189,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'cloth',
     name: 'Cloth Drape',
-    description: 'A sheet falls over a sphere and a crate.',
+    description: 'A sheet settles over whatever is underneath.',
     tags: ['Cloth'],
     camera: { position: [3.2, 2.6, 3.4], target: [0, 0.6, 0] },
     placements: () => [
@@ -198,16 +202,16 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'flag',
     name: 'Flag in the Wind',
-    description: 'Wind drives the cloth through per-triangle aerodynamic drag.',
+    description: 'Seven metres a second, and a red flag.',
     tags: ['Cloth', 'Wind'],
     physics: { windX: 7, windZ: 1.5 },
-    camera: { position: [2.5, 2.6, 4.2], target: [0.8, 2.1, 0] },
+    camera: { position: [2.8, 2.6, 4.7], target: [0.7, 1.8, 0] },
     placements: () => [{ model: 'flag', position: [0, 0, 0] }, { model: 'flag', position: [-2.5, 0, -1.5] }],
   },
   {
     id: 'jelly',
     name: 'Jelly Playground',
-    description: 'Soft bodies wobble down a ramp and onto a trampoline.',
+    description: 'Soft things on a trampoline.',
     tags: ['Soft bodies'],
     camera: { position: [4, 3, 5], target: [0, 0.6, 0] },
     placements: () => [
@@ -223,7 +227,7 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'studio',
     name: 'Glass Studio',
-    description: 'Glass, chrome, gold and neon in a studio — turn on ray tracing.',
+    description: 'Glass, chrome, gold and one neon tube.',
     tags: ['Ray tracing', 'Materials'],
     render: { environment: 'studio', exposure: 0.5 },
     camera: { position: [2.4, 1.3, 2.8], target: [0, 0.35, 0] },
@@ -244,10 +248,10 @@ export const SCENARIOS: Scenario[] = [
   {
     id: 'moon',
     name: 'Moon Base',
-    description: 'One-sixth gravity: ragdolls, towers and long slow arcs.',
+    description: 'One sixth of the gravity. Long, slow falls.',
     tags: ['Low gravity', 'Ragdolls'],
     physics: { gravityPreset: 'Moon', gravity: 1.62, airDrag: false },
-    render: { environment: 'night', sunElevation: 25 },
+    render: { environment: 'night', sunElevation: 25, exposure: 2.2 },
     camera: { position: [6, 3.5, 7], target: [0, 1, 0] },
     placements: () => [
       { model: 'pyramid', position: [0, 0, -2] },

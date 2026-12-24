@@ -25,21 +25,6 @@ export function svgIcon(svg: string): HTMLSpanElement {
   return s;
 }
 
-export class Toasts {
-  readonly el = h('div', { class: 'toast-host' });
-
-  show(message: string, kind: 'info' | 'error' = 'info', ms = 2800): void {
-    const t = h('div', { class: `toast panel ${kind}` }, message);
-    this.el.append(t);
-    while (this.el.children.length > 4) this.el.firstElementChild?.remove();
-    setTimeout(() => {
-      t.style.transition = 'opacity 0.3s';
-      t.style.opacity = '0';
-      setTimeout(() => t.remove(), 320);
-    }, ms);
-  }
-}
-
 /** In-app confirmation (replaces window.confirm, which is ugly in the Mac app). */
 export function confirmDialog(title: string, message: string, opts: { confirm?: string; danger?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {

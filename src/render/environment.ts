@@ -70,6 +70,14 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
     sunIrradiance = 0.35;
     skyScale = 1;
     sunRadius = THREE.MathUtils.degToRad(1.2);
+  } else if (preset === 'quiet') {
+    // Almost nothing: a dark room, one large warm lamp and its faint return.
+    zenith = new THREE.Color(0.026, 0.046, 0.052);
+    horizon = new THREE.Color(0.036, 0.064, 0.072);
+    groundCol = new THREE.Color(0.006, 0.012, 0.013);
+    sunColor = new THREE.Color(1.0, 0.93, 0.82);
+    sunIrradiance = 5;
+    sunRadius = THREE.MathUtils.degToRad(5);
   } else if (preset === 'studio') {
     zenith = new THREE.Color(0.05, 0.05, 0.055);
     horizon = new THREE.Color(0.11, 0.11, 0.115);
@@ -90,8 +98,11 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
   const dir = new THREE.Vector3();
   const c = new THREE.Color();
 
-  // Studio softboxes: [azimuthDeg, elevationDeg, halfWidthDeg, halfHeightDeg, intensity]
-  const softboxes: [number, number, number, number, number][] = [
+  // Lamps: [azimuthDeg, elevationDeg, halfWidthDeg, halfHeightDeg, intensity]
+  const softboxes: [number, number, number, number, number][] = preset === 'quiet' ? [
+    [165, 46, 17, 13, 9],
+    [38, 30, 7, 24, 2.2],
+  ] : [
     [50, 40, 24, 16, 9],
     [-110, 28, 20, 12, 5],
     [150, 65, 30, 14, 3],
@@ -111,7 +122,7 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
         const h = Math.pow(sinEl, 0.45);
         c.copy(horizon).lerp(zenith, h);
         c.multiplyScalar(skyScale);
-        if (preset !== 'studio') {
+        if (preset !== 'studio' && preset !== 'quiet') {
           // Mie glow around the sun and a little Rayleigh brightening
           const glow = Math.pow(Math.max(mu, 0), 12) * 0.9 + Math.pow(Math.max(mu, 0), 96) * 4;
           c.r += sunColor.r * glow * (preset === 'night' ? 0.03 : 0.35);
@@ -129,7 +140,7 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
         c.r += s; c.g += s; c.b += s * 1.1;
       }
 
-      if (preset === 'studio') {
+      if (preset === 'studio' || preset === 'quiet') {
         const az = THREE.MathUtils.radToDeg(Math.atan2(dir.z, dir.x));
         const elDeg = THREE.MathUtils.radToDeg(el);
         for (const [baz, bel, hw, hh, inten] of softboxes) {
@@ -142,7 +153,8 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
             c.r += inten * f; c.g += inten * f; c.b += inten * f * 0.97;
           }
         }
-      } else if (mu > sunCos && sunIrradiance > 0) {
+      }
+      if (mu > sunCos && sunIrradiance > 0) {
         // Sun disc with slight limb darkening
         const r = Math.sqrt(Math.max(0, 1 - (mu - sunCos) / (1 - sunCos)));
         const limb = 1 - 0.4 * r * r;
@@ -168,6 +180,6 @@ export function generateEnvironment(preset: EnvironmentPreset, elevationDeg: num
   texture.generateMipmaps = false;
   texture.needsUpdate = true;
 
-  const ambient = preset === 'night' ? 0.15 : preset === 'studio' ? 0.4 : 0.3;
+  const ambient = preset === 'night' ? 0.15 : preset === 'studio' ? 0.4 : preset === 'quiet' ? 0.1 : 0.3;
   return { texture, sunDirection: sun, sunColor, sunIntensity: sunIrradiance, ambient };
 }

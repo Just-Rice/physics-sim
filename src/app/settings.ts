@@ -1,5 +1,5 @@
 export type GravityMode = 'uniform' | 'nbody' | 'attractors';
-export type EnvironmentPreset = 'day' | 'golden' | 'studio' | 'night';
+export type EnvironmentPreset = 'quiet' | 'day' | 'golden' | 'studio' | 'night';
 export type FluidRenderMode = 'surface' | 'spheres';
 
 export const GRAVITY_PRESETS: Record<string, number> = {
@@ -115,13 +115,13 @@ export const defaultSettings = (): Settings => ({
     threads: 0,
   },
   render: {
-    environment: 'day',
+    environment: 'quiet',
     sunElevation: 38,
     sunAzimuth: 135,
     exposure: 0.7,
     shadows: true,
     trails: false,
-    showGrid: true,
+    showGrid: false,
   },
   raytracing: {
     enabled: false,

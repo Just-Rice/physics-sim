@@ -3,40 +3,43 @@ import { h, isTouch, modal } from './dom';
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const mod = isMac ? '⌘' : 'Ctrl';
 
+const time: [string, string][] = [
+  ['Roll it right', 'Time runs forward'],
+  ['Roll it left', 'Time runs back, and anything you did is undone'],
+  ['Tap it', 'Let go, or hold everything still'],
+];
+
 const keys: [string, string][] = [
-  ['1 – 6', 'Hand · Place · Cannon · Explode · Attract · Erase'],
-  ['Space', 'Pause / resume'],
-  ['.', 'Step one frame while paused'],
-  [`${mod} Z  /  ${mod} ⇧ Z`, 'Undo / redo'],
-  ['R', 'Reset the scene to how it started'],
-  ['T', 'Ray tracing on / off'],
-  ['B  /  Esc', 'Model Builder / back to Play'],
-  ['L  /  G', 'Library / settings'],
-  ['F', 'Point the camera at the selection'],
-  ['Del', 'Delete the selection (⇧ Del clears everything)'],
+  ['Space', 'Let go, or hold'],
+  [',  and  .', 'A moment back, a moment forward'],
+  [`${mod} Z  /  ${mod} ⇧ Z`, 'Take back the last thing you did, or put it back'],
+  ['R', 'Back to the start'],
+  ['1 – 6', 'Hand, Place, Cannon, Explode, Attract, Erase'],
+  ['L  /  G', 'Add something, light and gravity'],
+  ['T', 'Ray tracing on or off'],
   ['P', 'Save a picture'],
-  ['H  or  ?', 'This help'],
+  ['F  /  Del', 'Look at the selected object, or erase it'],
+  [`${mod} S  /  ${mod} O`, 'Save this scene, open a file'],
+  ['B', 'Build something new'],
+  ['H', 'This page'],
 ];
 
 const mouse: [string, string][] = [
-  ['Drag an object', 'Grab it — let go while moving to throw'],
-  ['Drag empty space', 'Look around'],
-  ['Right-drag', 'Pan the camera'],
-  ['Scroll', 'Zoom (while grabbing: push / pull)'],
-  ['Alt + drag', 'Look around, even over objects'],
-  ['Drag from the library', 'Drop a model exactly where you want it'],
-  ['Double-click a model', 'Drop it in the middle of the view'],
-  ['Drop a file on the window', 'Import .glb .gltf .obj .stl, a model or a scene'],
+  ['Drag an object', 'Throw it'],
+  ['Click an object', 'See what it is made of, and change it'],
+  ['Drag the dark', 'Look around'],
+  ['Right-drag', 'Move sideways'],
+  ['Scroll', 'Closer or further. While holding something: push it or pull it.'],
+  ['Alt and drag', 'Look around, even over an object'],
+  ['Drop a file', 'Open a scene or a model: .glb .gltf .obj .stl'],
 ];
 
 const touchRows: [string, string][] = [
-  ['Drag an object', 'Grab it — let go while moving to throw'],
-  ['Tap an object', 'Show its details (mass, speed, material…)'],
-  ['Drag empty space', 'Look around'],
-  ['Two fingers', 'Pinch to zoom, drag to pan and turn'],
-  ['Tap a model', 'In the library: pick it, then tap the scene to place it'],
-  ['Hold a model', 'More options: drop in view, edit in Build, export'],
-  ['↶ ↷', 'Undo / redo (bottom bar)'],
+  ['Drag an object', 'Throw it'],
+  ['Tap an object', 'See what it is made of, and change it'],
+  ['Drag the dark', 'Look around'],
+  ['Two fingers', 'Pinch to come closer, drag to move and turn'],
+  ['Hold a model', 'In the library: more things to do with it'],
 ];
 
 export function showHelp(platformKind: 'web' | 'desktop', onTour?: () => void): void {
@@ -44,29 +47,24 @@ export function showHelp(platformKind: 'web' | 'desktop', onTour?: () => void): 
   const grid = (rows: [string, string][]) => h('div', { class: 'help-grid' }, ...rows.flatMap(([k, d]) => [h('kbd', {}, k), h('div', {}, d)]));
   // Phones and tablets lead with gestures; the keyboard table is still there for a paired keyboard.
   const keyboard = touch
-    ? h('details', { class: 'help-keys' }, h('summary', {}, 'Keyboard shortcuts'), grid(keys))
-    : h('div', {}, h('h3', {}, 'Keyboard'), grid(keys));
+    ? h('details', { class: 'help-keys' }, h('summary', {}, 'With a keyboard'), grid(keys))
+    : h('div', {}, h('h3', {}, 'The keyboard'), grid(keys));
   const body = h('div', {},
-    h('h2', {}, 'Physics Sim — help'),
-    h('p', { class: 'sub' }, 'Rigid bodies, joints, cloth, jelly, water and orbital gravity — with ray tracing for photo-real light.'),
+    h('h2', {}, 'Help'),
     h('div', { class: 'help-cols' },
-      touch
-        ? h('div', {}, h('h3', {}, 'Touch'), grid(touchRows))
-        : h('div', {}, h('h3', {}, 'Mouse & touch'), grid(mouse),
-          h('h3', {}, 'Touch screens'),
-          h('div', { class: 'insp-sub help-text' }, 'One finger uses the current tool; two fingers turn, pan and zoom the camera.')),
+      h('div', {},
+        h('h3', {}, 'The marble'), grid(time),
+        h('h3', {}, touch ? 'Your fingers' : 'The mouse'), grid(touch ? touchRows : mouse)),
       h('div', {}, keyboard,
         h('h3', {}, 'Ray tracing'),
+        h('div', { class: 'insp-sub help-text' }, 'Real light, with soft shadows, reflections and glass. It is grainy while things move, and sharpens when you hold still.'),
+        h('h3', {}, 'Your own models'),
         h('div', { class: 'insp-sub help-text' },
-          'Turn it on for soft shadows, reflections, glass and glowing lights. While things move you see a quick, grainy preview; ',
-          'press Render still (or Space) and the picture sharpens. Pick Fast / Balanced / Best quality on the badge at the top.'),
-        h('h3', {}, 'Making models'),
-        h('div', { class: 'insp-sub help-text' },
-          'Build mode snaps shapes together with hinges, springs and motors. You can also import a .glb from Blender. ',
-          platformKind === 'desktop' ? 'The Mac app reloads a model every time Blender re-exports it into the live-link folder.' : 'The Blender add-on and naming tips are in docs/BLENDER.md.'),
+          'Build something new joins shapes with hinges, springs and motors. Models from Blender work too. ',
+          platformKind === 'desktop' ? 'This app reloads a model every time Blender exports it into the watched folder.' : 'Naming tips and the Blender add-on are in docs/BLENDER.md.'),
       )),
     h('div', { class: 'footer' },
-      onTour ? h('button', { class: 'btn', onclick: () => { m.close(); onTour(); } }, 'Replay the tour') : null,
+      onTour ? h('button', { class: 'btn', onclick: () => { m.close(); onTour(); } }, 'Show me around') : null,
       h('button', { class: 'btn primary', onclick: () => m.close() }, 'Got it')),
   );
   const m = modal(body);

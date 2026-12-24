@@ -14,12 +14,12 @@ export function buildMenu(win: BrowserWindow, opts: MenuOptions): void {
     {
       label: 'File',
       submenu: [
-        { label: 'Import Model…', accelerator: 'CmdOrCtrl+O', click: send('open') },
+        { label: 'Open a File…', accelerator: 'CmdOrCtrl+O', click: send('open') },
         { type: 'separator' },
         { label: 'Save Scene…', accelerator: 'CmdOrCtrl+S', click: send('save-scene') },
         { label: 'Load Scene…', accelerator: 'CmdOrCtrl+Shift+O', click: send('load-scene') },
         { type: 'separator' },
-        { label: 'Render Photo…', accelerator: 'CmdOrCtrl+Shift+P', click: send('render-photo') },
+        { label: 'Save a Picture…', accelerator: 'CmdOrCtrl+Shift+P', click: send('render-photo') },
         { type: 'separator' },
         { label: 'Blender Live Link Folder…', click: send('watch-folder') },
         ...(isMac ? [] : [{ type: 'separator' as const }, { role: 'quit' as const }]),
@@ -30,8 +30,8 @@ export function buildMenu(win: BrowserWindow, opts: MenuOptions): void {
       label: 'View',
       submenu: [
         { label: 'Ray Tracing', accelerator: 'CmdOrCtrl+Shift+T', click: send('toggle-raytracing') },
-        { label: 'Play Mode', accelerator: 'CmdOrCtrl+1', click: send('play-mode') },
-        { label: 'Model Builder', accelerator: 'CmdOrCtrl+2', click: send('build-mode') },
+        { label: 'Scene', accelerator: 'CmdOrCtrl+1', click: send('play-mode') },
+        { label: 'Workbench', accelerator: 'CmdOrCtrl+2', click: send('build-mode') },
         { type: 'separator' },
         {
           label: 'Uncapped Frame Rate (applies after restart)',
@@ -49,18 +49,18 @@ export function buildMenu(win: BrowserWindow, opts: MenuOptions): void {
       ],
     },
     {
-      label: 'Simulation',
+      label: 'Time',
       submenu: [
-        { label: 'Pause / Resume (Space)', click: send('toggle-pause') },
-        { label: 'Step Frame (.)', click: send('step') },
-        { label: 'Reset Scenario (R)', click: send('reset') },
+        { label: 'Let Go or Hold (Space)', click: send('toggle-pause') },
+        { label: 'A Moment Forward (.)', click: send('step') },
+        { label: 'Back to the Start (R)', click: send('reset') },
       ],
     },
     { role: 'windowMenu' },
     {
       role: 'help',
       submenu: [
-        { label: 'Keyboard & Mouse', click: send('help') },
+        { label: 'Help', click: send('help') },
         { label: 'Blender Guide', click: () => shell.openExternal('https://github.com/Just-Rice/physics-sim/blob/main/docs/BLENDER.md') },
         { label: 'Project on GitHub', click: () => shell.openExternal('https://github.com/Just-Rice/physics-sim') },
       ],

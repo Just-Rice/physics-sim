@@ -141,6 +141,11 @@ export class Timeline {
     return this.undoIndex() >= 0;
   }
 
+  /** Where along the tape the person did something. */
+  get marks(): number[] {
+    return this.tape.frames.filter((f) => f.mark).map((f) => f.at);
+  }
+
   get frameCount(): number {
     return this.tape.frames.length;
   }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { objectToModel, defaultImportOptions, isColliderName } from '../src/models/import/conventions';
 import { buildExportScene } from '../src/models/export/exportModel';
-import { parseModel, safeParseModel } from '../src/models/schema';
+import { MaterialRef, parseModel, safeParseModel } from '../src/models/schema';
+import { resolveMaterial } from '../src/models/materials';
 import { BUILTIN_MODELS } from '../src/models/builtin';
 import { registerProceduralAssets } from '../src/models/assets';
 
@@ -142,5 +143,15 @@ describe('own export wrapped by GLTFLoader', () => {
     scene.add(m);
     const { model } = objectToModel(scene, { ...defaultImportOptions('a', 'Thing'), mode: 'per-object' });
     expect(model.parts[0].shapes[0]).toMatchObject({ collider: 'hull' });
+  });
+});
+
+describe('materials', () => {
+  it('keeps the rest of a preset when one property is changed', () => {
+    const ref = MaterialRef.parse({ preset: 'glass', friction: 0.5 });
+    const m = resolveMaterial(ref);
+    expect(m.friction).toBe(0.5);
+    expect(m.transmission).toBe(1);
+    expect(m.density).toBe(2500);
   });
 });
