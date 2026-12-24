@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { SimPlugin, Simulation } from '../../sim/Simulation';
 import type { Entity, PartInstance, SoftInstance } from '../../sim/types';
+import type { SoftState, SoftStore } from '../../sim/Timeline';
 import type { ParticleTools } from '../../app/context';
 import type { SettingsStore } from '../../app/settings';
 import { FLAG_FLUID, ParticleWorld, type StepOptions } from './ParticleWorld';
@@ -39,7 +40,7 @@ const trimeshCache = new WeakMap<Float32Array, TrimeshData>();
  * parts when models spawn, gives particles collision proxies for every rigid
  * shape, feeds reaction impulses back to Rapier, and draws the results.
  */
-export class ParticlePlugin implements SimPlugin, ParticleTools {
+export class ParticlePlugin implements SimPlugin, ParticleTools, SoftStore {
   readonly world = new ParticleWorld(8192, canUseThreads());
   private threads: ParticleThreads | null = null;
   readonly group = new THREE.Group();
@@ -243,6 +244,84 @@ export class ParticlePlugin implements SimPlugin, ParticleTools {
     this.records = [];
     this.world.clear();
     this.dirty = true;
+  }
+
+  // ------------------------------------------------------------------ rewind
+
+  /** Particle indices of a record: contiguous for meshes, scattered for water. */
+  private indices(r: SoftRecord): Int32Array {
+    if (r.mesh) return Int32Array.from({ length: r.inst.count }, (_, k) => r.inst.start + k);
+    const out: number[] = [];
+    for (let i = 0; i < this.world.count; i++) if (this.world.owner[i] === r.owner) out.push(i);
+    return Int32Array.from(out);
+  }
+
+  captureSoft(e: Entity): SoftState[] {
+    const w = this.world;
+    return this.records.filter((r) => r.inst.entity === e).map((r) => {
+      let pos: Float32Array, vel: Float32Array;
+      if (r.mesh) {
+        const { start, count } = r.inst;
+        // Copies: the live arrays may sit on shared memory.
+        pos = new Float32Array(w.pos.subarray(start * 3, (start + count) * 3));
+        vel = new Float32Array(w.vel.subarray(start * 3, (start + count) * 3));
+      } else {
+        const idx = this.indices(r);
+        pos = new Float32Array(idx.length * 3);
+        vel = new Float32Array(idx.length * 3);
+        idx.forEach((i, k) => {
+          for (let c = 0; c < 3; c++) {
+            pos[k * 3 + c] = w.pos[i * 3 + c];
+            vel[k * 3 + c] = w.vel[i * 3 + c];
+          }
+        });
+      }
+      const body = r.mesh ? w.softBodies.find((b) => b.start === r.inst.start) : undefined;
+      const em = w.emitters.find((x) => x.owner === r.owner);
+      return { id: r.inst.def.id, pos, vel, rot: body ? body.rot.slice() : null, emitter: em ? { remaining: em.remaining, acc: em.acc } : null };
+    });
+  }
+
+  applySoft(e: Entity, states: SoftState[], next: SoftState[] | null, f: number): void {
+    const w = this.world;
+    for (const s of states) {
+      const r = this.records.find((x) => x.inst.entity === e && x.inst.def.id === s.id);
+      if (!r) continue;
+      const n = s.pos.length / 3;
+      if (!r.mesh) this.resizeFluid(r, n);
+      const idx = this.indices(r);
+      if (idx.length !== n) continue; // the particle limit left it out
+      const to = next?.find((x) => x.id === s.id);
+      const B = to && to.pos.length === s.pos.length ? to.pos : null;
+      for (let k = 0; k < n; k++) {
+        const i = idx[k];
+        for (let c = 0; c < 3; c++) {
+          const a = s.pos[k * 3 + c];
+          w.pos[i * 3 + c] = w.prev[i * 3 + c] = B ? a + (B[k * 3 + c] - a) * f : a;
+          w.vel[i * 3 + c] = s.vel[k * 3 + c];
+        }
+      }
+      if (s.rot) w.softBodies.find((b) => b.start === r.inst.start)?.rot.set(s.rot);
+      const em = w.emitters.find((x) => x.owner === r.owner);
+      if (em && s.emitter) Object.assign(em, s.emitter);
+    }
+    this.dirty = true;
+  }
+
+  /** Give a body of water exactly `n` particles (a hose keeps adding them). */
+  private resizeFluid(r: SoftRecord, n: number): void {
+    const w = this.world;
+    const idx = this.indices(r);
+    if (idx.length < n) {
+      const def = r.inst.def as Extract<SoftPartDef, { type: 'fluid' }>;
+      const mass = idx.length ? w.mass[idx[0]] : 1000 * (2 * w.fluidRadius) ** 3;
+      w.addParticles(n - idx.length, (_k, i) => initFluidParticle(w, i, 0, 0, 0, mass, def.viscosity, r.owner));
+    } else if (idx.length > n) {
+      const spare = this.ownerCounter++;
+      for (let k = n; k < idx.length; k++) w.owner[idx[k]] = spare;
+      w.removeOwner(spare);
+      this.reindex();
+    }
   }
 
   // ------------------------------------------------------------------ stepping
