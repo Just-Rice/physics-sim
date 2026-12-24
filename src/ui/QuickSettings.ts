@@ -58,7 +58,7 @@ export class QuickSettings {
     for (const el of [this.windStrength, this.windDir]) el.addEventListener('keydown', (e) => e.stopPropagation());
 
     const speed = group('speed', [['0.1', '0.1×'], ['0.25', '¼×'], ['0.5', '½×'], ['1', '1×'], ['2', '2×']], (v) => store.set('physics', 'timeScale', Number(v)));
-    const look = group('look', [['day', 'Day'], ['golden', 'Golden hour'], ['studio', 'Studio'], ['night', 'Night']], (v) => store.set('render', 'environment', v as EnvironmentPreset));
+    const look = group('look', [['quiet', 'Quiet'], ['day', 'Day'], ['golden', 'Golden hour'], ['studio', 'Studio'], ['night', 'Night']], (v) => store.set('render', 'environment', v as EnvironmentPreset));
     const rt = group('rt', (Object.keys(RT_PRESETS) as RtQuality[]).map((k) => [k, RT_PRESETS[k].label] as [string, string]), (v) => store.applyRtQuality(v as RtQuality));
     const show = group('show', [['trails', 'Motion trails'], ['shadows', 'Shadows'], ['grid', 'Grid floor']], (v) => {
       const r = store.data.render;
@@ -71,8 +71,7 @@ export class QuickSettings {
     this.projectile.addEventListener('change', () => store.set('tools', 'cannonModel', this.projectile.value));
     this.projectile.addEventListener('keydown', (e) => e.stopPropagation());
 
-    this.el = h('div', { class: 'quick-settings panel' },
-      h('div', { class: 'qs-head' }, 'Quick settings'),
+    this.el = h('div', { class: 'quick-settings' },
       section('Gravity', gravity),
       section('Wind', h('div', { class: 'qs-row' }, this.windStrength, this.windVal), this.windDir),
       section('Speed', speed),

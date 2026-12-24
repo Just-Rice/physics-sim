@@ -159,6 +159,40 @@ function cycloramaGeometry(width = 60, depth = 30, radius = 2, height = 14): THR
   return g;
 }
 
+/** One twisted vane of colour inside a glass marble of radius 1. It has a little thickness, so the ray tracer sees it from anywhere. */
+function vaneGeometry(phase: number, width: number): THREE.BufferGeometry {
+  const along = 60, across = 8, twist = 2.4, thick = 0.02;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= along; i++) {
+    const t = (i / along) * 2 - 1;
+    const half = width * Math.sqrt(Math.max(0, 1 - t * t)) ** 0.9;
+    const a = phase + t * twist;
+    for (let k = 0; k <= across; k++) {
+      const s = ((k / across) * 2 - 1) * half;
+      const bend = 0.16 * Math.cos((k / across) * Math.PI * 2) * (1 - t * t);
+      pos.push(t * 0.86, s * Math.cos(a) - bend * Math.sin(a), s * Math.sin(a) + bend * Math.cos(a));
+    }
+  }
+  const n = pos.length / 3;
+  for (let i = 0; i < n; i++) {
+    const a = phase + pos[i * 3] / 0.86 * twist;
+    pos.push(pos[i * 3], pos[i * 3 + 1] - Math.sin(a) * thick, pos[i * 3 + 2] + Math.cos(a) * thick);
+  }
+  for (let i = 0; i < along; i++) {
+    for (let k = 0; k < across; k++) {
+      const a = i * (across + 1) + k, b = a + across + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+      idx.push(n + a, n + a + 1, n + b, n + a + 1, n + b + 1, n + b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function procMesh(geometry: THREE.BufferGeometry, name: string): THREE.Object3D {
   const g = new THREE.Group();
   g.name = name;
@@ -204,6 +238,15 @@ export function registerProceduralAssets(): void {
   registerAsset({ id: 'proc:pin', name: 'Bowling pin', root: procMesh(pinGeo, 'Pin'), source: 'proc' });
 
   registerAsset({ id: 'proc:cyclorama', name: 'Studio backdrop', root: procMesh(cycloramaGeometry(), 'Cyclorama'), source: 'proc' });
+
+  const swirl = new THREE.Group();
+  swirl.name = 'Swirl';
+  [[0, 0.55], [1.05, 0.5], [2.1, 0.42]].forEach(([phase, width], i) => {
+    const vane = new THREE.Mesh(vaneGeometry(phase, width), new THREE.MeshPhysicalMaterial({ color: '#cccccc' }));
+    vane.name = `vane${i}`;
+    swirl.add(vane);
+  });
+  registerAsset({ id: 'proc:swirl', name: 'Marble swirl', root: swirl, source: 'proc' });
 
   const ring = new THREE.TorusGeometry(0.3, 0.08, 24, 64);
   registerAsset({ id: 'proc:torus', name: 'Torus', root: procMesh(ring, 'Torus'), source: 'proc' });

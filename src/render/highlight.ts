@@ -21,7 +21,7 @@ export class Highlighter {
     return m;
   }
 
-  set(part: PartInstance | null, color = 0x40c4ff): void {
+  set(part: PartInstance | null, color = 0xffb37a): void {
     if (part === this.part && color === this.color) return;
     this.clear();
     if (!part || !part.body.isValid()) return;

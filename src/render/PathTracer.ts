@@ -180,6 +180,7 @@ export class PathTracer {
     this.camera.quaternion.copy(src.quaternion);
     this.camera.fov = src.fov;
     this.camera.aspect = src.aspect;
+    this.camera.view = src.view && { ...src.view };
     this.camera.near = src.near;
     this.camera.far = src.far;
     this.camera.fStop = r.dof ? r.fStop : 1e6;

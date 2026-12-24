@@ -60,6 +60,23 @@ export function dominoLine(count = 24, spacing = 0.26): ModelInput {
   return { id: 'domino-line', name: 'Domino line', category: 'Structures', parts };
 }
 
+/** Twenty dominoes on an easy curve, all standing: something else has to start them. */
+export function dominoCurve(): ModelInput {
+  const parts: PartInput[] = [];
+  let x = 0, z = 0, a = 0;
+  for (let i = 0; i < 20; i++) {
+    parts.push(part(`d${i}`, [box([0.09, 0.62, 0.3])], {
+      material: { color: '#ece5d6', roughness: 0.34, density: 600, friction: 0.35, restitution: 0.05 },
+      position: [x, 0.31, z],
+      rotation: [0, (-a * 180) / Math.PI, 0],
+    }));
+    a -= (i < 4 ? 0 : i < 12 ? 0.2 : -0.1) * 0.55;
+    x += Math.cos(a) * 0.27;
+    z += Math.sin(a) * 0.27;
+  }
+  return { id: 'domino-curve', name: 'Domino curve', category: 'Structures', parts };
+}
+
 function dominoSpiral(): ModelInput {
   const parts: PartInput[] = [];
   let a = 0;
@@ -67,7 +84,8 @@ function dominoSpiral(): ModelInput {
   for (let i = 0; i < 70; i++) {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    const deg = (-a * 180) / Math.PI;
+    // Each one faces the next along the spiral.
+    const deg = (-a * 180) / Math.PI - 90;
     parts.push(part(`d${i}`, [box([0.06, 0.42, 0.21])], {
       material: ['plastic', 'plastic-yellow', 'plastic-blue', 'plastic-green'][i % 4],
       position: [x, 0.21, z],

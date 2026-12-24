@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0d1016" />
+    <meta name="theme-color" content="#020607" />
     <meta name="description" content="An interactive physics sandbox: throw, stack, explode and build things, with cloth, jelly, water, orbits and ray tracing." />
     <!-- Add to Home Screen: opens full-screen like an app. -->
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -14,7 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Physics Sim" />
     <title>Physics Sim</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='24' cy='40' r='16' fill='%2340c4ff'/%3E%3Crect x='32' y='8' width='24' height='24' rx='4' fill='%23ff8a3d'/%3E%3C/svg%3E" />
+    <link rel="icon" type="image/webp" href="/src/assets/marble.webp" />
     <!-- Adds cross-origin isolation on static hosts (GitHub Pages) so the multithreaded solver can use SharedArrayBuffer. -->
     <script src="./coi-serviceworker.js"></script>
   </head>
@@ -22,11 +22,7 @@
     <div id="viewport"></div>
     <div id="ui"></div>
     <div id="boot">
-      <div class="boot-card">
-        <div class="boot-logo"></div>
-        <div class="boot-title">Physics Sim</div>
-        <div class="boot-status" id="boot-status">Loading physics engine…</div>
-      </div>
+      <div class="boot-status" id="boot-status">Waking up the physics</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

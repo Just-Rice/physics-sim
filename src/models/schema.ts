@@ -28,8 +28,17 @@ export const MaterialSpec = z.object({
 });
 export type MaterialSpec = z.infer<typeof MaterialSpec>;
 
+/**
+ * The same fields with nothing filled in. (`partial()` would still apply the
+ * defaults, and they would then win over the preset the spec starts from.)
+ */
+type MaterialOverrides = { [K in keyof typeof MaterialSpec.shape]: z.ZodOptional<ReturnType<(typeof MaterialSpec.shape)[K]['unwrap']>> };
+const materialOverrides = Object.fromEntries(
+  Object.entries(MaterialSpec.shape).map(([k, field]) => [k, field.unwrap().optional()]),
+) as MaterialOverrides;
+
 /** A preset id (see materials.ts) or an inline spec, optionally starting from a preset. */
-export const MaterialRef = z.union([z.string(), MaterialSpec.partial().extend({ preset: z.string().optional() })]);
+export const MaterialRef = z.union([z.string(), z.object({ ...materialOverrides, preset: z.string().optional() })]);
 export type MaterialRef = z.infer<typeof MaterialRef>;
 
 const shapeBase = {

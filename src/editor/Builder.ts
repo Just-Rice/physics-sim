@@ -6,7 +6,6 @@ import { MATERIAL_PRESETS, makeThreeMaterial, resolveMaterial } from '../models/
 import { degFromQuat, primitiveGeometry, quatFromDeg } from '../models/geometry';
 import { allAssets, cloneAssetNode } from '../models/assets';
 import { exportModelGLB, exportModelJSON } from '../models/export/exportModel';
-import { serializeScene, type SavedScene } from '../scenes/sceneIO';
 import { confirmDialog, h, isTouch, modal, prefs, svgIcon } from '../ui/dom';
 import { icons } from '../ui/icons';
 
@@ -28,7 +27,7 @@ const JOINT_INFO: Record<JointType, { label: string; tip: string }> = {
 // Shared by every joint marker (rebuild() runs on each edit).
 const JOINT_DOT_GEO = new THREE.SphereGeometry(0.05, 16, 12);
 const JOINT_DOT_MAT = new THREE.MeshBasicMaterial({ color: 0xff8a3d, depthTest: false });
-const HIDDEN_SHAPE_MAT = new THREE.MeshBasicMaterial({ color: 0x40c4ff, wireframe: true });
+const HIDDEN_SHAPE_MAT = new THREE.MeshBasicMaterial({ color: 0xffb37a, wireframe: true });
 const WATER_PREVIEW_MAT = new THREE.MeshPhysicalMaterial({ color: '#3d9be0', transparent: true, opacity: 0.55, roughness: 0.1 });
 
 /** Free what rebuild() allocated for an object it is throwing away. */
@@ -77,7 +76,6 @@ export class Builder {
   private future: string[] = [];
   private active = false;
   private testing = false;
-  private stash: SavedScene | null = null;
   private panel: HTMLElement;
   private bar: HTMLElement;
   private list: HTMLElement;
@@ -120,7 +118,7 @@ export class Builder {
       }
     });
     this.tc.addEventListener('objectChange', () => this.commitTransform(false));
-    this.selBox = new THREE.BoxHelper(new THREE.Object3D(), 0x40c4ff);
+    this.selBox = new THREE.BoxHelper(new THREE.Object3D(), 0xffb37a);
     this.selBox.visible = false;
     app.view.helpers.add(this.selBox);
 
@@ -158,7 +156,7 @@ export class Builder {
           this.jointBtns.set(t, b);
           return b;
         })),
-        h('div', { class: 'insp-sub', style: 'margin-top:6px' }, `Pick a joint, then ${CLICK} two parts — or one part and empty space to pin it to the world.`)),
+        h('div', { class: 'insp-sub', style: 'margin-top:6px' }, `Pick a joint, then ${CLICK} two parts. One part and then empty space pins it to the world.`)),
       this.checklist = h('div', { class: 'bp-section bp-checklist' }),
       this.list,
       this.props,
@@ -187,7 +185,6 @@ export class Builder {
       h('button', { class: 'btn', onclick: () => this.save(), title: 'Save to My Models in the library' }, svgIcon(icons.save), 'Save'),
       h('button', { class: 'btn', onclick: () => this.exportMenu(), title: 'Download as a file' }, svgIcon(icons.download), 'Export'),
       h('button', { class: 'btn', onclick: () => this.newModel(), title: 'Start a new model' }, 'New'),
-      h('button', { class: 'btn', onclick: () => app.setMode('play'), title: 'Back to Play (Esc)' }, 'Done'),
     );
     this.bannerText = h('span', {});
     this.banner = h('div', { class: 'builder-banner panel hidden', role: 'status' },
@@ -223,8 +220,7 @@ export class Builder {
   enter(model?: ModelDef): void {
     if (!this.active) {
       this.active = true;
-      // The builder owns the simulation while it is open; stash the play scene.
-      this.stash = serializeScene(this.app.sim, this.app.library, this.app.settings.data, this.app.view.camera, this.app.view.controls.target, this.app.view.ground.visible);
+      // The builder owns the simulation while it is open; the app has put the scene aside.
       this.app.sim.clear();
       this.app.particles?.reset();
       this.app.view.ground.visible = true;
@@ -265,8 +261,6 @@ export class Builder {
     this.panel.classList.add('hidden');
     this.bar.classList.add('hidden');
     this.banner.classList.add('hidden');
-    if (this.stash) this.app.applySavedScene(this.stash, true);
-    this.stash = null;
   }
 
   update(dt: number): void {
@@ -287,7 +281,7 @@ export class Builder {
 
   private startTest(): void {
     if (!this.draft.parts.length && !this.draft.softParts.length) {
-      this.app.toast('Add some shapes first', 'error');
+      this.app.toast('There is nothing to try yet. Add a shape first.', 'error');
       return;
     }
     this.cancelJoint();
@@ -306,7 +300,7 @@ export class Builder {
     this.app.pt?.markSceneDirty();
     this.testBtn.replaceChildren(svgIcon(icons.pause), 'Stop');
     this.app.setBuilderTesting(true);
-    this.app.toast('Testing — grab it, throw it, blow it up. Stop (or Esc) to keep editing.');
+    this.app.toast('Grab it, throw it, blow it up');
   }
 
   stopTest(): void {
@@ -462,7 +456,7 @@ export class Builder {
   /** Pick a joint type: then click part A, then part B (or empty space for the world). */
   private startJoint(type: JointType): void {
     if (!this.draft.parts.length) {
-      this.app.toast('Add a shape first — joints connect parts', 'error');
+      this.app.toast('Joints connect shapes. Add a shape first.', 'error');
       return;
     }
     // Two parts already selected: connect them straight away.
@@ -501,7 +495,7 @@ export class Builder {
     const jm = this.jointMode!;
     const hit = this.hitSel(x, y);
     if (hit && hit.kind !== 'part') {
-      this.app.toast(`Joints connect solid parts — ${CLICK} a shape`, 'error');
+      this.app.toast(`Joints only hold on to solid shapes. ${CLICK === 'tap' ? 'Tap' : 'Click'} one of those.`, 'error');
       return;
     }
     if (!jm.a) {
@@ -531,7 +525,7 @@ export class Builder {
     this.change(() => this.draft.joints.push(j));
     this.multi.clear();
     this.select({ kind: 'joint', index: this.draft.joints.length - 1 });
-    this.app.toast(`${JOINT_INFO[type as JointType].label} added — drag the orange dot to move where it pivots`);
+    this.app.toast(`${JOINT_INFO[type as JointType].label} added. Drag the orange dot to move where it turns.`);
   }
 
   private deleteSelected(): void {
@@ -638,7 +632,7 @@ export class Builder {
 
   private async save(): Promise<void> {
     if (!this.draft.parts.length && !this.draft.softParts.length) {
-      this.app.toast('Nothing to save yet', 'error');
+      this.app.toast('There is nothing to save yet. Add a shape first.', 'error');
       return;
     }
     const m = this.finalModel();
@@ -648,7 +642,16 @@ export class Builder {
     this.progress.saved = true;
     this.renderChecklist();
     this.app.libraryPanel.refreshThumb(m.id);
-    this.app.toast(`Saved “${m.name}” to My Models`);
+    this.app.toast(`Saved ${m.name}. It is in the library, under My models.`);
+  }
+
+  /** The model on the bench. */
+  get model(): ModelDef {
+    return { ...this.draft, name: this.nameInput.value.trim() || 'My model' };
+  }
+
+  saveCopy(): Promise<void> {
+    return this.exportJSON();
   }
 
   exportMenu(): void {
@@ -677,7 +680,7 @@ export class Builder {
       await this.app.platform.saveFile(`${m.id.replace(/^user-/, '')}.glb`, new Blob([glb], { type: 'model/gltf-binary' }));
     } catch (err) {
       console.error(err);
-      this.app.toast('GLB export failed', 'error');
+      this.app.toast(`${m.name} could not be turned into a .glb file. Your model is safe here.`, 'error', { label: 'Save a model file', run: () => this.exportJSON() });
     }
   }
 

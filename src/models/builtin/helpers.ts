@@ -8,7 +8,7 @@ export const sphere = (radius: number, extra: ShapeExtra = {}): ShapeInput => ({
 export const cyl = (radius: number, height: number, extra: ShapeExtra = {}): ShapeInput => ({ type: 'cylinder', radius, height, ...extra });
 export const capsule = (radius: number, height: number, extra: ShapeExtra = {}): ShapeInput => ({ type: 'capsule', radius, height, ...extra });
 export const cone = (radius: number, height: number, extra: ShapeExtra = {}): ShapeInput => ({ type: 'cone', radius, height, ...extra });
-export const mesh = (asset: string, extra: ShapeExtra & { scale?: V3; collider?: 'hull' | 'box' | 'sphere' | 'trimesh' } = {}): ShapeInput => ({ type: 'mesh', asset, ...extra });
+export const mesh = (asset: string, extra: ShapeExtra & { node?: string; scale?: V3; collider?: 'hull' | 'box' | 'sphere' | 'trimesh' } = {}): ShapeInput => ({ type: 'mesh', asset, ...extra });
 
 export const part = (id: string, shapes: ShapeInput[], extra: Omit<PartInput, 'id' | 'shapes'> = {}): PartInput => ({
   id,

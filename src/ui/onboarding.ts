@@ -1,7 +1,7 @@
-import { h, isTouch, modal, prefs, svgIcon } from './dom';
-import { icons } from './icons';
+import { h, prefs } from './dom';
+import { marbleEl } from './marbles';
 
-const SEEN_KEY = 'onboarded-v1';
+const SEEN_KEY = 'onboarded-v2';
 
 export interface TourStep {
   target: string;
@@ -11,35 +11,40 @@ export interface TourStep {
   before?: () => void;
 }
 
-/** Welcome card shown once; returns immediately if it has been seen. */
+/** The first time only: one sentence about the marble, and the way in. */
 export function maybeShowWelcome(steps: () => TourStep[], force = false): void {
   if (!force && prefs.get(SEEN_KEY)) return;
   prefs.set(SEEN_KEY, '1');
-  const touch = isTouch();
-  const tile = (icon: string, title: string, text: string) =>
-    h('div', { class: 'welcome-tile' }, h('div', { class: 'welcome-icon' }, svgIcon(icon)), h('div', {}, h('b', {}, title), h('div', { class: 'insp-sub' }, text)));
-  const body = h('div', { class: 'welcome' },
-    h('div', { class: 'welcome-mark' }),
-    h('h2', {}, 'Welcome to Physics Sim'),
-    h('p', { class: 'sub' }, 'A sandbox for throwing, stacking, smashing and building things — with real physics and photo-real light.'),
-    h('div', { class: 'welcome-grid' },
-      tile(icons.hand, 'Grab & throw', touch
-        ? 'Drag any object with your finger. Let go while moving to throw it. Two fingers move the camera.'
-        : 'Drag any object with the mouse. Let go while moving to throw it.'),
-      tile(icons.library, 'Add things', touch
-        ? 'Open the library, tap a model, then tap where it should go.'
-        : 'Drag a model from the library into the scene — or click it, then click where it goes.'),
-      tile(icons.sparkle, 'Ray tracing', 'Flip the switch for realistic light. Pause to let the picture sharpen.'),
-      tile(icons.spawn, 'Build your own', 'Snap shapes together with hinges and motors, or import from Blender.'),
-    ),
-    h('p', { class: 'insp-sub', style: 'margin-top:12px' }, touch
-      ? 'Made a mess? The Undo arrow at the bottom takes it back. Help is behind the ? button.'
-      : 'Made a mess? Ctrl/⌘ + Z undoes it. Press H any time for help.'),
-    h('div', { class: 'footer' },
-      h('button', { class: 'btn', onclick: () => { m.close(); startTour(steps()); } }, 'Show me around'),
-      h('button', { class: 'btn primary', onclick: () => m.close() }, 'Start playing')),
-  );
-  const m = modal(body);
+  const { el: marble, turn } = marbleEl('hello-marble');
+  const close = () => {
+    if (!layer.isConnected || layer.classList.contains('leaving')) return;
+    window.removeEventListener('keydown', onKey, true);
+    layer.classList.add('leaving');
+    setTimeout(() => layer.remove(), 600);
+  };
+  const enter = h('button', { class: 'pill', onclick: close }, 'Step inside');
+  const layer = h('div', { class: 'hello', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Physics Sim' },
+    marble,
+    h('h1', {}, 'This marble is time.'),
+    h('p', {}, 'Roll it right and things happen. Roll it left and they never did.'),
+    h('div', { class: 'hello-do' }, enter,
+      h('button', { class: 'mb-link', onclick: () => { close(); startTour(steps()); } }, 'Show me around')));
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
+  };
+  window.addEventListener('keydown', onKey, true);
+  document.getElementById('ui')!.append(layer);
+  enter.focus();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const roll = (t: number) => {
+    if (!layer.isConnected || calm) return;
+    turn(Math.sin(t / 1900) * 1.1);
+    requestAnimationFrame(roll);
+  };
+  requestAnimationFrame(roll);
 }
 
 /** Spotlight tour over the main controls. */

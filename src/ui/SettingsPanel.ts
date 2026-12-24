@@ -9,20 +9,21 @@ export class SettingsPanel {
   readonly el: HTMLElement;
   readonly gui: GUI;
   readonly quick: QuickSettings;
+  private stats = h('div', { class: 'settings-stats' });
   private controllers: Controller[] = [];
   /** Controllers that only make sense in some states. */
   private contextual: { c: Controller; when: (s: Settings) => boolean }[] = [];
 
-  constructor(private store: SettingsStore, actions: { onWatchFolder?: () => void; onPhoto: () => void; onClose: () => void; onHelp: () => void }) {
+  constructor(private store: SettingsStore, actions: { onWatchFolder?: () => void; onPhoto: () => void; onClose: () => void }) {
     this.quick = new QuickSettings(store);
     const guiHost = h('div', { class: 'advanced-host' });
-    this.el = h('div', { class: 'settings-host hidden', 'aria-label': 'Settings' },
-      h('div', { class: 'settings-head' }, h('span', { style: 'flex:1' }, 'Settings'),
-        h('button', { class: 'icon-btn sheet-help', title: 'Help', 'aria-label': 'Help', onclick: () => actions.onHelp() }, svgIcon(icons.help)),
+    this.el = h('div', { class: 'settings-host panel hidden', 'aria-label': 'Light and gravity' },
+      h('div', { class: 'settings-head' }, h('span', {}, 'Light and gravity'),
         h('button', { class: 'icon-btn sheet-close', title: 'Close (G)', 'aria-label': 'Close settings', onclick: () => actions.onClose() }, svgIcon(icons.close))),
       this.quick.el,
-      guiHost);
-    this.gui = new GUI({ container: guiHost, title: 'Advanced', width: 300 });
+      guiHost,
+      this.stats);
+    this.gui = new GUI({ container: guiHost, title: 'Every setting', width: 300 });
     this.gui.domElement.addEventListener('keydown', (e) => e.stopPropagation());
     const s = store.data;
 
@@ -70,9 +71,9 @@ export class SettingsPanel {
     part.close();
 
     const rend = this.gui.addFolder('Lighting & display');
-    bind(rend, 'render', 'environment', { 'Sunny day': 'day', 'Golden hour': 'golden', Studio: 'studio', Night: 'night' }).name('Environment');
-    when(bind(rend, 'render', 'sunElevation', 2, 89, 1).name('Sun height'), (d) => d.render.environment !== 'studio');
-    when(bind(rend, 'render', 'sunAzimuth', 0, 360, 1).name('Sun direction'), (d) => d.render.environment !== 'studio');
+    bind(rend, 'render', 'environment', { Quiet: 'quiet', 'Sunny day': 'day', 'Golden hour': 'golden', Studio: 'studio', Night: 'night' }).name('Environment');
+    when(bind(rend, 'render', 'sunElevation', 2, 89, 1).name('Sun height'), (d) => d.render.environment !== 'studio' && d.render.environment !== 'quiet');
+    when(bind(rend, 'render', 'sunAzimuth', 0, 360, 1).name('Sun direction'), (d) => d.render.environment !== 'studio' && d.render.environment !== 'quiet');
     bind(rend, 'render', 'exposure', 0.1, 3, 0.01).name('Brightness');
     bind(rend, 'render', 'shadows').name('Shadows');
     bind(rend, 'render', 'showGrid').name('Grid floor');
@@ -118,6 +119,11 @@ export class SettingsPanel {
   refresh(): void {
     for (const c of this.controllers) c.updateDisplay();
     for (const { c, when } of this.contextual) c.show(when(this.store.data));
+  }
+
+  setStats(s: { fps: number; bodies: number; particles: number }): void {
+    if (!this.isOpen) return;
+    this.stats.textContent = `${Math.round(s.fps)} pictures a second, ${s.bodies.toLocaleString('en')} solid pieces${s.particles ? `, ${s.particles.toLocaleString('en')} soft or wet ones` : ''}`;
   }
 
   setOpen(open: boolean): void {

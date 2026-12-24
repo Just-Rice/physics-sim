@@ -38,7 +38,7 @@ export interface AppContext {
   particles: ParticleTools | null;
   selected: PartInstance | null;
   select(part: PartInstance | null): void;
-  toast(message: string, kind?: 'info' | 'error'): void;
+  toast(message: string, kind?: 'info' | 'error', action?: { label: string; run: () => void }): void;
   pick(clientX: number, clientY: number): PickResult | null;
   ray(clientX: number, clientY: number): THREE.Ray;
   spawnModel(model: ModelDef | string, position: THREE.Vector3, opts?: { yaw?: number; velocity?: THREE.Vector3; alignToSurface?: boolean }): Entity | null;
@@ -46,7 +46,9 @@ export interface AppContext {
   /** User-initiated delete: records an undo step first. */
   deleteEntity(e: Entity): void;
   /** Record an undo step before a change; repeated calls within `coalesceMs` share one step. */
-  checkpoint(label: string, coalesceMs?: number): void;
+  checkpoint(label: string, coalesceMs?: number): boolean;
+  /** Something was set in motion: let time run if it was held. */
+  letGo(): void;
   /** Visual-only effect hooks */
   flash(point: THREE.Vector3, radius: number, color?: number): void;
 }

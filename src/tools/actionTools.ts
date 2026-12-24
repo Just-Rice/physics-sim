@@ -21,11 +21,11 @@ export class SpawnTool extends Tool {
   readonly description = 'Place the model picked in the library';
   get hint(): string {
     const m = this.ctx.library.get(this.modelId);
-    return `Click to place “${m?.name ?? this.modelId}” · pick a different model in the library · Shift = drop from higher · Esc = done`;
+    return `Click to place the ${m?.name.toLowerCase() ?? 'model'}. Hold Shift to drop it from higher up.`;
   }
   override get touchHint(): string {
     const m = this.ctx.library.get(this.modelId);
-    return `Tap to place “${m?.name ?? this.modelId}” · Hand tool to stop`;
+    return `Tap to place the ${m?.name.toLowerCase() ?? 'model'}`;
   }
   modelId = 'crate';
   private ghost: THREE.LineSegments;
@@ -35,7 +35,7 @@ export class SpawnTool extends Tool {
     super(ctx);
     this.ghost = new THREE.LineSegments(
       new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: 0x40c4ff, transparent: true, opacity: 0.8 }),
+      new THREE.LineBasicMaterial({ color: 0xffb37a, transparent: true, opacity: 0.8 }),
     );
     this.ghost.visible = false;
     ctx.view.helpers.add(this.ghost);
@@ -119,11 +119,11 @@ export class CannonTool extends Tool {
   readonly description = 'Fire balls (or anything) from the camera';
   get hint(): string {
     const m = this.ctx.library.get(this.ctx.settings.data.tools.cannonModel);
-    return `Click to fire a ${m?.name.toLowerCase() ?? 'ball'} · hold for rapid fire · change the projectile in Settings → Quick`;
+    return `Click to fire a ${m?.name.toLowerCase() ?? 'ball'}. Hold to keep firing.`;
   }
   override get touchHint(): string {
     const m = this.ctx.library.get(this.ctx.settings.data.tools.cannonModel);
-    return `Tap to fire a ${m?.name.toLowerCase() ?? 'ball'} · hold for rapid fire`;
+    return `Tap to fire a ${m?.name.toLowerCase() ?? 'ball'}. Hold to keep firing.`;
   }
   private firing = false;
   private pointer: ToolPointer | null = null;
@@ -151,6 +151,7 @@ export class CannonTool extends Tool {
     const ray = this.ctx.ray(this.pointer.x, this.pointer.y);
     const start = ray.origin.clone().addScaledVector(ray.direction, 0.8);
     const t = this.ctx.settings.data.tools;
+    this.ctx.letGo();
     this.ctx.spawnModel(t.cannonModel, start, { velocity: ray.direction.clone().multiplyScalar(t.cannonSpeed), yaw: 0 });
   }
 
@@ -166,7 +167,7 @@ export class ExplodeTool extends Tool {
   readonly icon = icons.explode;
   readonly key = '4';
   readonly description = 'Blast everything near the click outwards';
-  readonly hint = 'Click to set off an explosion · strength and radius are in Settings → Advanced → Tools';
+  readonly hint = 'Click to set off an explosion';
   override get touchHint(): string {
     return 'Tap to set off an explosion';
   }
@@ -176,6 +177,7 @@ export class ExplodeTool extends Tool {
     const hit = this.ctx.pick(p.x, p.y);
     if (!hit) return false;
     this.ctx.checkpoint('explode', 600);
+    this.ctx.letGo();
     const t = this.ctx.settings.data.tools;
     const c = hit.point.clone().addScaledVector(hit.normal, 0.15);
     explode(this.ctx.sim.parts, c.x, c.y, c.z, t.explodeStrength, t.explodeRadius);
@@ -196,8 +198,8 @@ export class AttractTool extends Tool {
   push = false;
   get hint(): string {
     return this.push
-      ? 'Hold the mouse button to push things away · Shift + hold pulls instead · scroll to reach further'
-      : 'Hold the mouse button to pull things towards the cursor · Shift + hold pushes them away · scroll to reach further';
+      ? 'Hold to push things away. Scroll to reach further.'
+      : 'Hold to pull things in. Scroll to reach further.';
   }
   override get touchHint(): string {
     return this.push ? 'Hold to push things away' : 'Hold to pull things in';
@@ -223,6 +225,7 @@ export class AttractTool extends Tool {
   override onDown(p: ToolPointer): boolean {
     if (p.button !== 0) return false;
     this.ctx.checkpoint('attract', 1500);
+    this.ctx.letGo();
     const hit = this.ctx.pick(p.x, p.y);
     const ray = this.ctx.ray(p.x, p.y);
     this.distance = hit ? Math.min(hit.distance, 25) : 6;
@@ -299,16 +302,16 @@ export class EraseTool extends Tool {
   readonly label = 'Erase';
   readonly icon = icons.erase;
   readonly key = '6';
-  readonly description = 'Click something to delete it (Ctrl/⌘ + Z brings it back)';
-  readonly hint = 'Click an object to delete it · Ctrl/⌘ + Z to undo';
+  readonly description = 'Click something to erase it';
+  readonly hint = 'Click something to erase it. Roll left to bring it back.';
   override get touchHint(): string {
-    return 'Tap something to delete it · ↶ brings it back';
+    return 'Tap something to erase it. Roll left to bring it back.';
   }
 
   override hover(hit: PickResult | null): HoverInfo {
     const entity = hit?.part?.entity ?? hit?.soft?.entity;
-    if (!entity || entity.locked) return { cursor: 'not-allowed', hint: 'Nothing to erase here' };
-    return { cursor: 'pointer', hint: `Click to delete the ${entity.name.toLowerCase()}`, highlight: hit?.part ?? null, highlightColor: 0xff5d5d };
+    if (!entity || entity.locked) return { cursor: 'not-allowed', hint: 'Nothing here to erase' };
+    return { cursor: 'pointer', hint: `Click to erase the ${entity.name.toLowerCase()}`, highlight: hit?.part ?? null, highlightColor: 0xff5d5d };
   }
 
   override get activeCursor(): string {

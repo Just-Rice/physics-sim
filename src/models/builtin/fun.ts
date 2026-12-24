@@ -34,6 +34,20 @@ function ragdoll(): ModelInput {
   return { id: 'ragdoll', name: 'Ragdoll', category: 'Fun', parts, joints };
 }
 
+/** The marble from the bottom of the screen: clear glass around three twisted vanes. */
+export function marble(radius = 0.33): ModelInput {
+  const vane = (node: string, color: string) => mesh('proc:swirl', {
+    node, scale: [radius, radius, radius], rotation: [0, 0, 28], collide: false,
+    material: { preset: 'plastic', color, clearcoat: 0 },
+  });
+  return {
+    id: 'marble', name: 'Glass marble', category: 'Fun', description: 'It rolls, and it is time.',
+    parts: [part('ball', [sphere(radius), vane('vane0', '#1238d6'), vane('vane1', '#ff7a1a'), vane('vane2', '#f4efe2')], {
+      material: { preset: 'glass', friction: 0.5 }, ccd: true,
+    })],
+  };
+}
+
 export function bowlingSet(): ModelInput {
   const parts: PartInput[] = [];
   const s = 0.305;
@@ -58,6 +72,7 @@ export const bowlingBall: ModelInput = {
 
 export const fun: ModelInput[] = [
   ragdoll(),
+  marble(),
   bowlingSet(),
   bowlingBall,
   { id: 'teapot-marble', name: 'Marble teapot', category: 'Fun', parts: [part('body', [mesh('proc:teapot')], { material: 'marble' })] },

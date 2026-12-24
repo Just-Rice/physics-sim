@@ -33,7 +33,7 @@ export class Flashes {
 }
 
 const TRAIL_POINTS = 400;
-const PALETTE = [0x40c4ff, 0xff8a3d, 0x3fd68b, 0xff5da2, 0xffd84a, 0xa48bff, 0x5de8e0];
+const PALETTE = [0xf0793a, 0x5b7cff, 0xece6da, 0xffb37a, 0x9db4ff, 0xc9b38a, 0x7fd0c8];
 
 /** Motion trails for moving bodies (helper layer). */
 export class Trails implements SimPlugin {
@@ -106,7 +106,7 @@ export class SelectionBox {
   part: PartInstance | null = null;
 
   constructor(parent: THREE.Object3D) {
-    this.helper = new THREE.Box3Helper(this.box, 0x40c4ff);
+    this.helper = new THREE.Box3Helper(this.box, 0xffb37a);
     this.helper.visible = false;
     parent.add(this.helper);
   }
